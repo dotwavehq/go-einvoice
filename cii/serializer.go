@@ -167,10 +167,23 @@ func (s *CIISerializer) Serialize(inv *einvoice.Invoice) ([]byte, error) {
 			TaxBasisTotalAmount:  Amount{Value: fmtAmount2(taxBasisTotal)},
 			TaxTotalAmount:       AmountWithCurrency{Value: fmtAmount2(taxTotal), Currency: inv.Currency},
 			GrandTotalAmount:     Amount{Value: fmtAmount2(grandTotal)},
-			DuePayableAmount:     Amount{Value: fmtAmount2(grandTotal)},
+			DuePayableAmount:     Amount{Value: fmtAmount2(grandTotal.Sub(inv.PrepaidAmount))},
 			ChargeTotalAmount:    Amount{Value: fmtAmount2(chargeTotal)},
 			AllowanceTotalAmount: Amount{Value: fmtAmount2(allowanceTotal)},
 		},
+	}
+	if !inv.PrepaidAmount.IsZero() {
+		settlement.MonetarySummation.TotalPrepaidAmount = &Amount{Value: fmtAmount2(inv.PrepaidAmount)}
+	}
+	for _, ref := range inv.PrecedingInvoices {
+		if ref.Number == "" {
+			continue
+		}
+		doc := ReferencedInvoice{ID: ref.Number}
+		if !ref.IssueDate.IsZero() {
+			doc.IssueDate = &DateType{Value: ref.IssueDate.Format("20060102"), Format: "102"}
+		}
+		settlement.PrecedingInvoices = append(settlement.PrecedingInvoices, doc)
 	}
 
 	// One SpecifiedTradeSettlementPaymentMeans per payee account — BG-17
@@ -275,6 +288,13 @@ func (s *CIISerializer) Serialize(inv *einvoice.Invoice) ([]byte, error) {
 			Delivery:          delivery,
 			Settlement:        settlement,
 		},
+	}
+
+	for _, ref := range settlement.PrecedingInvoices {
+		if ref.IssueDate != nil {
+			invoice.Qdt = Qdtns
+			break
+		}
 	}
 
 	output, err := xml.MarshalIndent(invoice, "", "  ")

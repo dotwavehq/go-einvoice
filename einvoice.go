@@ -38,6 +38,22 @@ type Invoice struct {
 	Payment          Payment
 	LineItems        []LineItem
 	AllowanceCharges []AllowanceCharge // document-level allowances/charges (BG-20/21)
+
+	// PrepaidAmount is the sum already paid in advance (BT-113). The amount
+	// due (BT-115) becomes the invoice total minus it. A German final invoice
+	// (Schlussrechnung, § 14 Abs. 5 UStG) states the received deposits here
+	// and their details in Note; a corrected invoice mirrors it negatively.
+	PrepaidAmount decimal.Decimal
+
+	// PrecedingInvoices reference earlier invoices (BG-3), e.g. the deposit
+	// invoices a final invoice deducts or the invoice a correction reverses.
+	PrecedingInvoices []InvoiceReference
+}
+
+// InvoiceReference identifies a preceding invoice (BG-3).
+type InvoiceReference struct {
+	Number    string    // BT-25
+	IssueDate time.Time // BT-26, optional
 }
 
 type Party struct {

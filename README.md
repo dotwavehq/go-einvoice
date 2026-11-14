@@ -168,6 +168,14 @@ supply — a deliver-to address is added automatically) and `CategoryReverseChar
 Document-level discounts and surcharges go in `Invoice.AllowanceCharges`
 (`AllowanceCharge`, BG-20/21); they adjust the taxable basis of their VAT group.
 
+### Prepayments and preceding invoices (Schlussrechnung)
+
+A final invoice states the whole supply and deducts the deposits already
+received (§ 14 Abs. 5 UStG). Set `Invoice.PrepaidAmount` (BT-113); the amount
+due (BT-115) becomes the total minus it. List the deposit invoices in
+`Invoice.PrecedingInvoices` (BG-3) and their net/VAT/gross in `Invoice.Note`
+(BT-22). Documents without these fields serialize exactly as before.
+
 ### Gross-priced documents (Preise inkl. USt)
 
 When the caller takes the VAT out of a gross price (e.g. 41,990.00 € incl.

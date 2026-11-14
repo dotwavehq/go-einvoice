@@ -4,6 +4,7 @@ const (
 	Rsmns = "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"
 	Ramns = "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100"
 	Udtns = "urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100"
+	Qdtns = "urn:un:unece:uncefact:data:standard:QualifiedDataType:100"
 
 	// Peppol & XRechnung: Der Business Process
 	BusinessProcessType = "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0"

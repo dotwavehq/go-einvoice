@@ -360,3 +360,55 @@ func TestSerializePrecomputedTaxRejected(t *testing.T) {
 		})
 	}
 }
+
+func TestSerializePrepaidAndPrecedingInvoices(t *testing.T) {
+	inv := sampleInvoice()
+	plain, err := cii.NewSerializer().Serialize(inv)
+	if err != nil {
+		t.Fatalf("Serialize: %v", err)
+	}
+	for _, absent := range []string{"TotalPrepaidAmount", "InvoiceReferencedDocument", "xmlns:qdt"} {
+		if strings.Contains(string(plain), absent) {
+			t.Errorf("invoice without prepayment must not carry %q", absent)
+		}
+	}
+
+	// Final invoice over 1190.00 deducting a received deposit of 357.00.
+	inv.PrepaidAmount = decimal.RequireFromString("357")
+	inv.PrecedingInvoices = []einvoice.InvoiceReference{
+		{Number: "RE-2025-0990", IssueDate: time.Date(2025, 3, 15, 0, 0, 0, 0, time.UTC)},
+		{Number: "RE-2025-0991"},
+		{},
+	}
+	out, err := cii.NewSerializer().Serialize(inv)
+	if err != nil {
+		t.Fatalf("Serialize: %v", err)
+	}
+	xml := string(out)
+	for _, want := range []string{
+		"<ram:GrandTotalAmount>1190.00</ram:GrandTotalAmount>",
+		"<ram:TotalPrepaidAmount>357.00</ram:TotalPrepaidAmount>",
+		"<ram:DuePayableAmount>833.00</ram:DuePayableAmount>",
+		"<ram:IssuerAssignedID>RE-2025-0990</ram:IssuerAssignedID>",
+		`<qdt:DateTimeString format="102">20250315</qdt:DateTimeString>`,
+		"<ram:IssuerAssignedID>RE-2025-0991</ram:IssuerAssignedID>",
+		`xmlns:qdt="urn:un:unece:uncefact:data:standard:QualifiedDataType:100"`,
+	} {
+		if !strings.Contains(xml, want) {
+			t.Errorf("output missing %q", want)
+		}
+	}
+	if got := strings.Count(xml, "<ram:InvoiceReferencedDocument>"); got != 2 {
+		t.Errorf("want 2 preceding invoices (empty number skipped), got %d", got)
+	}
+	// CII element order is fixed by the schema.
+	order := []string{"<ram:GrandTotalAmount>", "<ram:TotalPrepaidAmount>", "<ram:DuePayableAmount>", "<ram:InvoiceReferencedDocument>"}
+	last := -1
+	for _, el := range order {
+		at := strings.Index(xml, el)
+		if at < last {
+			t.Errorf("%s out of order", el)
+		}
+		last = at
+	}
+}

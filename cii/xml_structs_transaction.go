@@ -84,6 +84,13 @@ type Settlement struct {
 	AllowanceCharges     []TradeAllowanceCharge `xml:"ram:SpecifiedTradeAllowanceCharge,omitempty"`
 	PaymentTerms         *PaymentTerms          `xml:"ram:SpecifiedTradePaymentTerms,omitempty"`
 	MonetarySummation    MonetarySummation      `xml:"ram:SpecifiedTradeSettlementHeaderMonetarySummation"`
+	PrecedingInvoices    []ReferencedInvoice    `xml:"ram:InvoiceReferencedDocument,omitempty"`
+}
+
+// ReferencedInvoice is a preceding invoice reference (BG-3).
+type ReferencedInvoice struct {
+	ID        string    `xml:"ram:IssuerAssignedID"`
+	IssueDate *DateType `xml:"ram:FormattedIssueDateTime>qdt:DateTimeString,omitempty"`
 }
 
 type TradeAllowanceCharge struct {
@@ -138,6 +145,7 @@ type MonetarySummation struct {
 	TaxBasisTotalAmount  Amount             `xml:"ram:TaxBasisTotalAmount"`
 	TaxTotalAmount       AmountWithCurrency `xml:"ram:TaxTotalAmount"`
 	GrandTotalAmount     Amount             `xml:"ram:GrandTotalAmount"`
+	TotalPrepaidAmount   *Amount            `xml:"ram:TotalPrepaidAmount,omitempty"`
 	DuePayableAmount     Amount             `xml:"ram:DuePayableAmount"`
 }
 

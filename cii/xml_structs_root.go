@@ -7,6 +7,9 @@ type CrossIndustryInvoice struct {
 	Rsm     string   `xml:"xmlns:rsm,attr"`
 	Ram     string   `xml:"xmlns:ram,attr"`
 	Udt     string   `xml:"xmlns:udt,attr"`
+	// Qdt is only declared when a qdt element is written, so documents
+	// without preceding invoices stay byte-identical to earlier versions.
+	Qdt string `xml:"xmlns:qdt,attr,omitempty"`
 
 	Context     ExchangedDocumentContext    `xml:"rsm:ExchangedDocumentContext"`
 	Header      ExchangedDocument           `xml:"rsm:ExchangedDocument"`
