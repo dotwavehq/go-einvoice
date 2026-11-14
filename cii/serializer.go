@@ -57,11 +57,16 @@ func (s *CIISerializer) Serialize(inv *einvoice.Invoice) ([]byte, error) {
 	}
 
 	if inv.Seller.Contact != nil {
-		agreement.Seller.Contact = &DefinedTradeContact{
-			PersonName: inv.Seller.Contact.Name,
-			Telephone:  &Phone{CompleteNumber: inv.Seller.Contact.Phone},
-			Email:      &Email{URIID: inv.Seller.Contact.Email},
+		// Empty elements are a fatal schematron error, so a missing phone or
+		// e-mail is left out; XRechnung then reports the missing field by name.
+		contact := &DefinedTradeContact{PersonName: inv.Seller.Contact.Name}
+		if inv.Seller.Contact.Phone != "" {
+			contact.Telephone = &Phone{CompleteNumber: inv.Seller.Contact.Phone}
 		}
+		if inv.Seller.Contact.Email != "" {
+			contact.Email = &Email{URIID: inv.Seller.Contact.Email}
+		}
+		agreement.Seller.Contact = contact
 	}
 
 	if inv.Buyer.VATID != "" {
@@ -83,7 +88,7 @@ func (s *CIISerializer) Serialize(inv *einvoice.Invoice) ([]byte, error) {
 			},
 			Agreement: LineAgreement{
 				NetPrice: Price{
-					ChargeAmount: fmtAmount2(item.UnitPrice),
+					ChargeAmount: fmtPrice(item.UnitPrice),
 				},
 			},
 			Delivery: LineDelivery{

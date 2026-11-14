@@ -412,3 +412,30 @@ func TestSerializePrepaidAndPrecedingInvoices(t *testing.T) {
 		last = at
 	}
 }
+
+func TestSerializeUnitPricePrecision(t *testing.T) {
+	inv := sampleInvoice()
+	cases := map[string]string{"100": "100.00", "12.3456": "12.3456", "12.50": "12.50", "0.3333333333": "0.33333333", "95.10000": "95.10"}
+	for in, want := range cases {
+		inv.LineItems[0].UnitPrice = decimal.RequireFromString(in)
+		out, err := cii.NewSerializer().Serialize(inv)
+		if err != nil {
+			t.Fatalf("Serialize(%s): %v", in, err)
+		}
+		if el := "<ram:ChargeAmount>" + want + "</ram:ChargeAmount>"; !strings.Contains(string(out), el) {
+			t.Errorf("unit price %s: output missing %s", in, el)
+		}
+	}
+}
+
+func TestSerializeOmitsEmptySellerPhone(t *testing.T) {
+	inv := sampleInvoice()
+	inv.Seller.Contact = &einvoice.Contact{Name: "Max Mustermann", Email: "max@example.de"}
+	out, err := cii.NewSerializer().Serialize(inv)
+	if err != nil {
+		t.Fatalf("Serialize: %v", err)
+	}
+	if strings.Contains(string(out), "TelephoneUniversalCommunication") {
+		t.Error("empty phone must not produce an empty element")
+	}
+}
